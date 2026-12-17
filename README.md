@@ -8,6 +8,13 @@ A personal flight tracker that installs on your iPhone Home Screen. Free to use.
 - Progress arc and "lands in" countdown while you're in the air
 - Notes per flight, share a flight's status by text
 - History with total flights, miles, hours in the air, airports and airlines
+- World map of all your flights, zoomed to where you've been
+- Airports worldwide: search any airport, see live delays on the map, and open departure and arrival boards (tap a flight to add it)
+- Where's my plane: finds the flight bringing your aircraft in and warns about tight turnarounds
+- On-time history for a flight number
+- Seat, confirmation code, and flights you track for friends or family
+- Connection times between your flights, time zone change, Add to Calendar with a 3 hour reminder
+- Yearly stats: flights, distance, hours, airports, countries, longest flight, top airports, airlines and routes
 - Works offline with your last saved info
 
 ## Get your free flight data key (one time, about 3 minutes)

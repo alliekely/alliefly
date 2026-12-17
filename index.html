@@ -16,6 +16,7 @@
 <style>
 :root{--bg:#140b2b;--card:#20143f;--card2:#2b1c52;--line:#3a2a66;--ink:#f4f0ff;--mut:#ab9fcc;--sky:#8fd3ff;--coral:#ff7a59;--ok:#5ee0a0;--warn:#ffc857;--bad:#ff5d73;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -26,7 +27,7 @@ header h1{font-size:30px;line-height:1.05;margin:0;letter-spacing:-.02em;flex:1}
 header h1 b{color:var(--coral)}
 main{padding:4px 16px calc(env(safe-area-inset-bottom) + 110px);max-width:720px;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-around;background:rgba(20,11,43,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
-nav button{background:none;border:0;color:var(--mut);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;min-height:48px;justify-content:center}
+nav button{background:none;border:0;color:var(--mut);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;min-height:48px;justify-content:center}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--ink)}
 .add{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:7;width:60px;height:60px;border-radius:30px;border:0;background:var(--coral);color:#1b0d22;font-size:34px;line-height:1;box-shadow:0 8px 24px rgba(255,122,89,.35)}
@@ -99,6 +100,25 @@ td:last-child,th:last-child{text-align:right}
 .steps a{color:var(--sky)}
 .check{display:flex;align-items:center;gap:10px;margin-top:14px}
 .check input{width:24px;min-height:24px;height:24px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:6px 0 12px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);min-height:40px;border-radius:10px;font-weight:600}
+.seg button.on{background:var(--card2);color:var(--ink)}
+.map{border-radius:20px;overflow:hidden;background:#0d1d33;touch-action:none;border:1px solid var(--line);min-height:180px}
+.map svg{display:block;width:100%;height:auto}
+.sea{fill:#0d1d33}.land{fill:#2b1c52;stroke:#140b2b;stroke-width:.4}
+.map .med{display:none}.map svg.zin .med{display:inline}
+.map text{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:#0d1d33;stroke-width:3px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:40px;padding:0 16px;color:var(--mut);font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg)}
+.conn{margin-top:10px;font-size:14px;color:var(--sky)}.conn.tight{color:var(--warn)}.conn.bad{color:var(--bad)}
+.brow{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;min-height:52px}
+.brow b{font-size:15px}.brow .small{display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.stats.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:420px){.stats.six{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat b.mid{font-size:20px}
 </style>
 </head>
 <body>
@@ -107,6 +127,7 @@ td:last-child,th:last-child{text-align:right}
 <button class="add" id="addBtn" aria-label="Add a flight">+</button>
 <nav>
   <button id="tab-flights" class="on" data-tab="flights"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Flights</button>
+  <button id="tab-map" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Map</button>
   <button id="tab-history" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
   <button id="tab-settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -145,22 +166,23 @@ const PROVIDERS = {
   rapidapi: { base: 'https://aerodatabox.p.rapidapi.com', headers: k => ({ 'x-rapidapi-key': k, 'x-rapidapi-host': 'aerodatabox.p.rapidapi.com' }) },
   apimarket: { base: 'https://prod.api.market/api/v1/aedbx/aerodatabox', headers: k => ({ 'x-api-market-key': k, accept: 'application/json' }) }
 };
-async function lookup(num, date) {
+async function api(path) {
   const p = PROVIDERS[S.settings.provider] || PROVIDERS.rapidapi;
   if (!S.settings.key) throw new Error('nokey');
   if (S.usage.month !== monthKey()) S.usage = { month: monthKey(), calls: 0 };
   S.usage.calls++; save();
-  const url = `${p.base}/flights/number/${encodeURIComponent(num.replace(/\s+/g, ''))}/${date}?withAircraftImage=false&withLocation=true&dateLocalRole=Departure`;
   let r;
-  try { r = await fetch(url, { headers: p.headers(S.settings.key.trim()) }); } catch (e) { throw new Error('network'); }
-  if (r.status === 204 || r.status === 404) return [];
+  try { r = await fetch(p.base + path, { headers: p.headers(S.settings.key.trim()) }); } catch (e) { throw new Error('network'); }
+  if (r.status === 204 || r.status === 404) return null;
   if (r.status === 401 || r.status === 403) throw new Error('key');
   if (r.status === 429) throw new Error('limit');
   if (!r.ok) throw new Error('http' + r.status);
-  const j = await r.json();
-  return (Array.isArray(j) ? j : [j]).map(norm);
+  return r.json();
 }
-const end = e => e ? ({ iata: e.airport?.iata || e.airport?.icao || '???', name: e.airport?.shortName || e.airport?.name || '', city: e.airport?.municipalityName || '', loc: e.airport?.location || null, sched: e.scheduledTime || null, revised: e.revisedTime || null, predicted: e.predictedTime || null, runway: e.runwayTime || null, terminal: e.terminal || '', gate: e.gate || '', checkIn: e.checkInDesk || '', belt: e.baggageBelt || '' }) : {};
+const flightList = j => (j ? (Array.isArray(j) ? j : [j]) : []).map(norm);
+const lookup = async (num, date, role = 'Departure') => flightList(await api(`/flights/number/${encodeURIComponent(num.replace(/\s+/g, ''))}/${date}?withAircraftImage=false&withLocation=true&dateLocalRole=${role}`));
+const lookupReg = async (reg, date) => flightList(await api(`/flights/reg/${encodeURIComponent(reg)}/${date}?withAircraftImage=false&withLocation=true`));
+const end = e => e ? ({ iata: e.airport?.iata || e.airport?.icao || '???', icao: e.airport?.icao || '', name: e.airport?.shortName || e.airport?.name || '', city: e.airport?.municipalityName || '', loc: e.airport?.location || null, sched: e.scheduledTime || null, revised: e.revisedTime || null, predicted: e.predictedTime || null, runway: e.runwayTime || null, terminal: e.terminal || '', gate: e.gate || '', checkIn: e.checkInDesk || '', belt: e.baggageBelt || '' }) : {};
 const norm = f => ({ number: f.number || '', callSign: f.callSign || '', status: f.status || 'Unknown', airline: { name: f.airline?.name || '', iata: f.airline?.iata || '' }, aircraft: { model: f.aircraft?.model || '', reg: f.aircraft?.reg || '' }, distKm: f.greatCircleDistance?.km ?? null, dep: end(f.departure), arr: end(f.arrival), pos: f.location ? { lat: f.location.lat, lon: f.location.lon, alt: f.location.altitude?.feet ?? null, kt: f.location.groundSpeed?.kt ?? null, at: f.location.reportedAtUtc || null } : null, lastUpdatedUtc: f.lastUpdatedUtc || null, codeshare: f.codeshareStatus || '' });
 
 /* ---------- derived timing ---------- */
@@ -231,7 +253,7 @@ function arc(prog, phase, big) {
 }
 
 /* ---------- cards ---------- */
-function card(f, hero) {
+function card(f, hero, extra = '') {
   const d = f.data, i = info(f);
   const gate = d.dep.gate || d.dep.terminal;
   const facts = [];
@@ -245,7 +267,7 @@ function card(f, hero) {
     if (d.arr.belt) facts.push(['Bags belt', d.arr.belt]);
   }
   return `<button class="card ${hero ? 'hero' : ''}" data-open="${esc(f.id)}">
-    <div class="row"><span class="fn">${esc(d.number)}</span><span class="mut small">${esc(d.airline.name)}</span>${f.sample ? '<span class="tag">Sample</span>' : ''}<span class="sp"></span>${statusPill(f, i)}</div>
+    <div class="row"><span class="fn">${esc(d.number)}</span><span class="mut small">${esc(d.airline.name)}</span>${f.sample ? '<span class="tag">Sample</span>' : ''}${f.who ? `<span class="tag">${esc(f.who)}</span>` : ''}<span class="sp"></span>${statusPill(f, i)}</div>
     <div class="route">
       <div><div class="ap">${esc(d.dep.iata)}</div><div class="city">${esc(d.dep.city || d.dep.name)}</div><div class="t">${timeHTML(d.dep, i.delayDep)}</div></div>
       <div></div>
@@ -253,7 +275,7 @@ function card(f, hero) {
     </div>
     ${arc(i.prog, i.phase, hero)}
     <div class="row small mut"><span>${esc(fmtDate(d.dep.sched))}</span><span class="sp"></span><span>${i.da && i.aa ? dur(i.aa - i.da) + ' flight' : ''}</span></div>
-    ${hero ? `<div class="count">${headline(f, i)}</div>` : ''}
+    ${hero ? `<div class="count">${headline(f, i)}</div>` : ''}${extra}
     ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact"><i>${esc(k)}</i><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
   </button>`;
 }
@@ -265,30 +287,57 @@ const byDep = (a, b) => (utcMs(a.data.dep.sched) || 0) - (utcMs(b.data.dep.sched
 function render() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('addBtn').style.display = tab === 'settings' ? 'none' : '';
-  $('view').innerHTML = tab === 'flights' ? vFlights() : tab === 'history' ? vHistory() : vSettings();
+  $('view').innerHTML = tab === 'flights' ? vFlights() : tab === 'history' ? vHistory() : tab === 'map' ? vMap() : vSettings();
   if (tab === 'settings') bindSettings();
+  if (tab === 'map') { drawMap(); bindMapBelow(); }
 }
 function vFlights() {
   const up = S.flights.filter(isActive).sort(byDep);
   if (!up.length) return `<div class="empty">${arc(.5, 'air', true)}<h2 style="color:var(--ink);font-size:22px">No upcoming flights</h2><p class="mut">Tap <b>+</b> to add a flight by its number, like <b>DL 405</b> or <b>BA117</b>.</p>${!S.settings.key ? `<p class="mut small">First time here? Set up your free flight data key in <a href="#" data-tab="settings" style="color:var(--sky)">Settings</a>, or try a sample flight.</p><button class="btn" data-sample>Show me a sample flight</button>` : ''}</div>`;
-  return `<h2>${up.length === 1 ? 'Your next flight' : 'Next up'}</h2>${card(up[0], true)}${up.length > 1 ? `<h2>Later</h2>${up.slice(1).map(f => card(f)).join('')}` : ''}<p class="small mut" style="text-align:center">${S.settings.key ? 'Times are local to each airport. Flights refresh while the app is open; tap a flight to refresh now.' : 'Add your free data key in Settings to track real flights.'}</p>`;
+  const mine = up.filter(x => !x.who);
+  const conn = f => {
+    const k = mine.indexOf(f); if (k < 1) return '';
+    const p = mine[k - 1]; if (p.data.arr.iata !== f.data.dep.iata) return '';
+    const pa = info(p).aa, fd = info(f).da; if (!pa || !fd) return '';
+    const gap = fd - pa; if (gap > 12 * 3600e3) return '';
+    if (gap <= 0) return `<div class="conn bad">Connection at ${esc(f.data.dep.iata)}: your earlier flight lands after this one leaves.</div>`;
+    return `<div class="conn ${gap < 50 * 60e3 ? 'tight' : ''}">Connection at ${esc(f.data.dep.iata)}: ${dur(gap)}${gap < 50 * 60e3 ? ', tight' : ''}</div>`;
+  };
+  return `<h2>${up.length === 1 ? 'Your next flight' : 'Next up'}</h2>${card(up[0], true, conn(up[0]))}${up.length > 1 ? `<h2>Later</h2>${up.slice(1).map(f => card(f, false, conn(f))).join('')}` : ''}<p class="small mut" style="text-align:center">${S.settings.key ? 'Times are local to each airport. Flights refresh while the app is open; tap a flight to refresh now.' : 'Add your free data key in Settings to track real flights.'}</p>`;
 }
+let yearSel = 'all';
 function vHistory() {
   const past = S.flights.filter(f => !isActive(f)).sort(byDep).reverse();
-  if (!past.length) return `<div class="empty"><h2 style="color:var(--ink);font-size:22px">No trips yet</h2><p class="mut">Flights move here after they land. Your miles, hours and airports add up over time.</p></div>`;
-  const flown = past.filter(f => info(f).phase !== 'cancel');
-  let km = 0, ms = 0; const aps = new Set(), al = {}, yr = {};
-  flown.forEach(f => { const i = info(f); km += i.km || 0; if (i.da && i.aa) ms += i.aa - i.da; aps.add(f.data.dep.iata); aps.add(f.data.arr.iata); const n = f.data.airline.name || f.data.airline.iata || 'Other'; al[n] = (al[n] || 0) + 1; const y = (f.data.dep.sched?.local || '').slice(0, 4); if (y) yr[y] = (yr[y] || 0) + 1; });
-  const top = Object.entries(al).sort((a, b) => b[1] - a[1]).slice(0, 4), max = top[0]?.[1] || 1;
+  if (!past.length) return `<div class="empty"><h2 style="color:var(--ink);font-size:22px">No trips yet</h2><p class="mut">Flights move here after they land. Your miles, hours, airports and countries add up over time.</p></div>`;
+  if (!APT) loadAirports().then(() => tab === 'history' && render()).catch(() => {});
+  const yOf = f => (f.data.dep.sched?.local || '').slice(0, 4);
+  const years = [...new Set(past.map(yOf).filter(Boolean))].sort().reverse();
+  if (yearSel !== 'all' && !years.includes(yearSel)) yearSel = 'all';
+  const shown = past.filter(f => yearSel === 'all' || yOf(f) === yearSel);
+  const flown = shown.filter(f => !f.who && info(f).phase !== 'cancel');
+  let km = 0, ms = 0, longest = null; const aps = {}, al = {}, rt = {}, cc = new Set();
+  flown.forEach(f => {
+    const i = info(f), d = f.data; km += i.km || 0; if (i.da && i.aa) ms += i.aa - i.da;
+    if (!longest || (i.km || 0) > (longest.km || 0)) longest = { km: i.km, f };
+    [d.dep.iata, d.arr.iata].forEach(c => { aps[c] = (aps[c] || 0) + 1; const a = APTI?.[c]; if (a) cc.add(a.cc); });
+    const n = d.airline.name || d.airline.iata || 'Other'; al[n] = (al[n] || 0) + 1;
+    const r = [d.dep.iata, d.arr.iata].sort().join(' – '); rt[r] = (rt[r] || 0) + 1;
+  });
+  const bars = (obj, n = 5) => { const top = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n), max = top[0]?.[1] || 1; return `<div class="card bars">${top.map(([k, c]) => `<div><em>${esc(k)}</em><i style="width:${Math.max(6, c / max * 100)}%"></i><span class="mut">${c}</span></div>`).join('')}</div>`; };
   const around = km / 40075;
-  return `<div class="stats">
+  return `<div class="chips">${['all', ...years].map(y => `<button class="chip ${y === yearSel ? 'on' : ''}" data-year="${esc(y)}">${y === 'all' ? 'All time' : esc(y)}</button>`).join('')}</div>
+  <div class="stats six">
     <div class="stat"><b>${flown.length}</b><span>flights</span></div>
     <div class="stat"><b>${distStr(km)}</b><span>${around >= .1 ? `${around.toFixed(1)}× around the Earth` : 'flown'}</span></div>
     <div class="stat"><b>${Math.round(ms / 3600e3)}h</b><span>in the air</span></div>
-    <div class="stat"><b>${aps.size}</b><span>airports</span></div>
+    <div class="stat"><b>${Object.keys(aps).length}</b><span>airports</span></div>
+    <div class="stat"><b>${cc.size || '–'}</b><span>countries</span></div>
+    <div class="stat"><b class="mid">${longest ? esc(longest.f.data.dep.iata + '–' + longest.f.data.arr.iata) : '–'}</b><span>longest${longest?.km ? ', ' + distStr(longest.km) : ''}</span></div>
   </div>
-  ${top.length ? `<h2>Airlines</h2><div class="card bars">${top.map(([n, c]) => `<div><em>${esc(n)}</em><i style="width:${Math.max(6, c / max * 100)}%"></i><span class="mut">${c}</span></div>`).join('')}</div>` : ''}
-  <h2>Past flights</h2>${past.map(f => card(f)).join('')}`;
+  <button class="btn ghost wide" data-tab="map" data-mode="mine" style="margin-top:12px">See your flights on the map</button>
+  ${flown.length ? `<h2>Most visited airports</h2>${bars(aps)}<h2>Airlines</h2>${bars(al, 4)}<h2>Top routes</h2>${bars(rt, 4)}` : ''}
+  <h2>Past flights</h2>${shown.map(f => card(f)).join('')}
+  ${past.some(f => f.who) ? '<p class="small mut" style="text-align:center">Flights you track for other people are not counted in your stats.</p>' : ''}`;
 }
 function vSettings() {
   const s = S.settings, used = S.usage.month === monthKey() ? S.usage.calls : 0;
@@ -352,7 +401,7 @@ function addSheet() {
     try {
       const list = await lookup(num, date);
       if (!list.length) { out.innerHTML = `<div class="msg">No flight ${esc(num)} found departing on ${esc(date)}. Check the number and date, which is the local departure date.</div>`; return; }
-      const add = d => { const id = `${d.number}|${d.dep.sched?.utc || date}|${d.dep.iata}`.replace(/\s+/g, ''); if (S.flights.some(f => f.id === id)) { toast('Already in your flights'); closeSheet(); return; } S.flights.push({ id, q: { num, date }, data: d, added: Date.now(), updated: Date.now(), notes: '' }); save(); closeSheet(); tab = 'flights'; render(); toast(`${d.number} added`); };
+      const add = d => addFlight(d, num, date);
       if (list.length === 1) return add(list[0]);
       out.innerHTML = `<h2>Which flight?</h2>${list.map((d, k) => `<button class="card choice" data-pick="${k}"><div class="row"><b>${esc(d.dep.iata)} → ${esc(d.arr.iata)}</b><span class="sp"></span><span class="mut">${esc(fmtTime(d.dep.sched))}</span></div><div class="small mut">${esc(d.dep.city)} to ${esc(d.arr.city)}</div></button>`).join('')}`;
       out.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => add(list[+b.dataset.pick]));
@@ -369,7 +418,7 @@ function detail(id) {
   const d = f.data, i = info(f);
   const rows = (label, e, delay) => `<tr><td>${label}</td><td>${esc(fmtTime(e.sched))}</td><td class="${delay >= 5 ? 'late' : delay <= -5 ? 'early' : ''}">${esc(fmtTime(best(e)))}${delay >= 5 ? ` <span class="small">+${dur(delay * 60000)}</span>` : ''}</td></tr>`;
   const facts = [['Terminal', d.dep.terminal], ['Gate', d.dep.gate], ['Check-in', d.dep.checkIn], ['Arr. terminal', d.arr.terminal], ['Arr. gate', d.arr.gate], ['Bags belt', d.arr.belt]].filter(x => x[1]);
-  const more = [['Aircraft', d.aircraft.model], ['Registration', d.aircraft.reg], ['Distance', i.km ? distStr(i.km) : ''], ['Flight time', i.da && i.aa ? dur(i.aa - i.da) : ''], ['Altitude', d.pos?.alt ? `${Math.round(d.pos.alt).toLocaleString()} ft` : ''], ['Ground speed', d.pos?.kt ? `${Math.round(d.pos.kt * (S.settings.units === 'km' ? 1.852 : 1.15078))} ${S.settings.units === 'km' ? 'km/h' : 'mph'}` : '']].filter(x => x[1]);
+  const more = [['Aircraft', d.aircraft.model], ['Registration', d.aircraft.reg], ['Distance', i.km ? distStr(i.km) : ''], ['Flight time', i.da && i.aa ? dur(i.aa - i.da) : ''], ['Time change', tzChange(d)], ['Altitude', d.pos?.alt ? `${Math.round(d.pos.alt).toLocaleString()} ft` : ''], ['Ground speed', d.pos?.kt ? `${Math.round(d.pos.kt * (S.settings.units === 'km' ? 1.852 : 1.15078))} ${S.settings.units === 'km' ? 'km/h' : 'mph'}` : '']].filter(x => x[1]);
   const upd = f.updated ? new Date(f.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   openSheet(`<div class="ptop"><h3>${esc(d.number)} <span class="mut" style="font-size:15px;font-weight:500">${esc(d.airline.name)}</span></h3><button class="x" data-close aria-label="Close">✕</button></div>
   <div class="row" style="margin-top:8px">${statusPill(f, i)}<span class="mut small">${esc(fmtDate(d.dep.sched))}</span></div>
@@ -379,10 +428,19 @@ function detail(id) {
   ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact"><i>${esc(k)}</i><b>${esc(v)}</b></div>`).join('')}</div>` : `<p class="small mut">Gate and terminal usually appear a few hours before departure.</p>`}
   <table><tr><th></th><th>Scheduled</th><th>${i.phase === 'landed' ? 'Actual' : 'Latest'}</th></tr>${rows('Departs', d.dep, i.delayDep)}${rows('Arrives', d.arr, i.delayArr)}</table>
   ${more.length ? `<table>${more.map(([k, v]) => `<tr><td class="mut">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : ''}
-  <label for="notes">Notes (seat, confirmation code, who's picking you up)</label><textarea id="notes" placeholder="Add a note">${esc(f.notes)}</textarea>
-  <div class="row" style="margin-top:14px"><button class="btn main" id="refBtn" ${f.sample ? 'disabled' : ''}>Refresh now</button><button class="btn" id="shareBtn">Share</button><span class="sp"></span><button class="btn danger" id="delBtn">Delete</button></div>
+  ${i.phase !== 'landed' && i.phase !== 'cancel' ? `<h2>Where's my plane?</h2><div id="inb">${f.inbound ? inbHTML(f) : `<p class="small mut" style="margin:0 4px">${d.aircraft.reg ? 'See where the plane for this flight is coming from, and whether it will be late.' : 'The exact plane is usually assigned a day or so before departure. Refresh closer to the day.'}</p>`}</div>${d.aircraft.reg && !f.sample ? `<button class="btn wide" id="inbBtn" style="margin-top:8px">${f.inbound ? 'Check again' : 'Find my plane'}</button>` : ''}` : ''}
+  <h2>On-time history</h2><div id="hist">${f.hist ? histHTML(f.hist) : '<p class="small mut" style="margin:0 4px">How often this flight has left and landed on time recently.</p>'}</div>${!f.sample ? `<button class="btn wide" id="histBtn" style="margin-top:8px">${f.hist ? 'Update history' : 'Show history'}</button>` : ''}
+  <h2>Your trip details</h2>
+  <div class="grid2"><div><label for="seat">Seat</label><input id="seat" autocomplete="off" value="${esc(f.seat)}" placeholder="e.g. 14A"></div><div><label for="conf">Confirmation code</label><input id="conf" autocomplete="off" autocapitalize="characters" value="${esc(f.conf)}" placeholder="e.g. QX7P2L"></div></div>
+  <label for="who">Who's flying? Leave empty if it's you</label><input id="who" autocomplete="off" value="${esc(f.who)}" placeholder="e.g. Mom">
+  <label for="notes">Notes</label><textarea id="notes" placeholder="Who's picking you up, hotel, anything">${esc(f.notes)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="btn main" id="refBtn" ${f.sample ? 'disabled' : ''}>Refresh now</button><button class="btn" id="shareBtn">Share</button><a class="btn" href="${icsURL(f)}" download="flight-${esc(d.number.replace(/\s+/g, ''))}.ics">Add to Calendar</a><span class="sp"></span><button class="btn danger" id="delBtn">Delete</button></div>
   <p class="small mut">${f.sample ? 'This is a sample flight with made-up times.' : `Last updated ${esc(upd)}. Times are local to each airport.`}</p>`);
   $('notes').oninput = e => { f.notes = e.target.value; save(); };
+  ['seat', 'conf', 'who'].forEach(k => $(k).oninput = e => { f[k] = e.target.value.trim(); save(); });
+  $('who').onchange = () => render();
+  const runBtn = (bid, fn, label) => { const b = $(bid); if (!b) return; b.onclick = async () => { b.disabled = true; b.textContent = 'Checking…'; try { await fn(f); } catch (e) { toast(errMsg(e)); } if (openId === id) detail(id); }; };
+  runBtn('inbBtn', findInbound); runBtn('histBtn', delayHist);
   $('refBtn').onclick = async () => { const b = $('refBtn'); b.disabled = true; b.textContent = 'Refreshing…'; const ok = await refresh(f, true); if (openId === id) detail(id); if (ok) toast('Up to date'); };
   $('shareBtn').onclick = async () => { const txt = `${d.number} ${d.dep.iata}→${d.arr.iata}: departs ${fmtTime(best(d.dep))}, arrives ${fmtTime(best(d.arr))} (local times), ${(LABEL[d.status] || d.status).toLowerCase()}.${d.dep.gate ? ` Gate ${d.dep.gate}.` : ''}`; try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('Copied'); } } catch (e) {} };
   $('delBtn').onclick = e => { const b = e.target; if (b.dataset.sure) { S.flights = S.flights.filter(x => x.id !== id); save(); closeSheet(); render(); toast('Flight deleted'); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } };
@@ -394,7 +452,7 @@ async function refresh(f, manual) {
   try {
     const list = await lookup(f.q.num, f.q.date);
     const m = list.find(d => d.dep.iata === f.data.dep.iata) || (list.length === 1 ? list[0] : null);
-    if (m) { f.data = m; f.updated = Date.now(); save(); render(); return true; }
+    if (m) { f.data = m; f.updated = Date.now(); save(); if (tab !== 'map') render(); return true; }
     if (manual) toast('No new info for this flight');
   } catch (e) { if (manual) toast(errMsg(e)); }
   return false;
@@ -417,7 +475,7 @@ async function tick() {
   busy = true;
   for (const f of S.flights.filter(due)) { await refresh(f); }
   busy = false;
-  if (!sheet.classList.contains('open')) render();
+  if (!sheet.classList.contains('open') && tab !== 'map') render();
 }
 
 /* ---------- samples ---------- */
@@ -442,18 +500,234 @@ function samples() {
   save(); closeSheet(); tab = 'flights'; render(); toast('Sample flights added');
 }
 
+/* ---------- adding ---------- */
+function addFlight(d, num, date) {
+  const id = `${d.number}|${d.dep.sched?.utc || date}|${d.dep.iata}`.replace(/\s+/g, '');
+  if (S.flights.some(f => f.id === id)) { toast('Already in your flights'); closeSheet(); return; }
+  const qd = (d.dep.sched?.local || '').slice(0, 10) || date;
+  S.flights.push({ id, q: { num: num || d.number, date: qd }, data: d, added: Date.now(), updated: Date.now(), notes: '' });
+  save(); closeSheet(); tab = 'flights'; render(); scrollTo(0, 0); toast(`${d.number} added`);
+}
+
+/* ---------- trip extras ---------- */
+const offMin = t => { const m = /([+-])(\d\d):(\d\d)$/.exec(t?.local || ''); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : null; };
+function tzChange(d) {
+  const a = offMin(d.dep.sched), b = offMin(d.arr.sched); if (a == null || b == null) return '';
+  const h = (b - a) / 60; if (!h) return 'Same time zone';
+  const n = Math.abs(h) % 1 ? Math.abs(h).toFixed(1) : Math.abs(h);
+  return `${d.arr.city || d.arr.iata} is ${n}h ${h > 0 ? 'ahead' : 'behind'}`;
+}
+function icsURL(f) {
+  const d = f.data, z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const t = s => String(s || '').replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n');
+  const s0 = utcMs(best(d.dep)) || Date.now(), s1 = utcMs(best(d.arr)) || s0 + 3600e3;
+  const desc = [d.airline.name && `${d.airline.name} ${d.number}`, d.dep.terminal && `Terminal ${d.dep.terminal}`, d.dep.gate && `Gate ${d.dep.gate}`, f.seat && `Seat ${f.seat}`, f.conf && `Confirmation ${f.conf}`].filter(Boolean).join('\n');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AllieFly//EN', 'BEGIN:VEVENT', `UID:${f.id.replace(/[^\w]/g, '')}@alliefly`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(s0)}`, `DTEND:${z(s1)}`, `SUMMARY:${t(`Flight ${d.number} ${d.dep.iata} to ${d.arr.iata}`)}`, `LOCATION:${t(d.dep.name)}`, `DESCRIPTION:${t(desc)}`, 'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', `DESCRIPTION:${t(`${d.number} departs in 3 hours`)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'));
+}
+
+/* ---------- where's my plane ---------- */
+async function findInbound(f) {
+  const d = f.data, date = (d.dep.sched?.local || '').slice(0, 10), myDep = utcMs(d.dep.sched) || 0;
+  const pick = list => list.filter(x => x.arr.iata === d.dep.iata && (utcMs(x.arr.sched) || 0) < myDep).sort((a, b) => utcMs(b.arr.sched) - utcMs(a.arr.sched))[0];
+  let prev = pick(await lookupReg(d.aircraft.reg, date));
+  if (!prev) { const y = new Date(Date.parse(date + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); prev = pick(await lookupReg(d.aircraft.reg, y)); }
+  f.inbound = { at: Date.now(), d: prev || null }; save();
+}
+function inbHTML(f) {
+  const x = f.inbound.d;
+  if (!x) return `<p class="small mut" style="margin:0 4px">Couldn't find the flight bringing this plane in. It may already be parked at ${esc(f.data.dep.iata)}, or the airline hasn't assigned it yet.</p>`;
+  const tmp = { data: x }, ii = info(tmp), slack = (utcMs(best(f.data.dep)) || 0) - (ii.aa || 0);
+  const note = ii.phase === 'cancel' ? '<span class="late">That flight is canceled, so the airline will need another plane.</span>' : slack < 0 ? '<span class="late">It arrives after your scheduled departure, so expect a delay.</span>' : slack < 40 * 60e3 ? `<span class="late">Only ${dur(slack)} to turn around, so your flight may leave late.</span>` : `${dur(slack)} to turn around, which is comfortable.`;
+  return `<div class="card"><div class="row"><span class="fn">${esc(x.number)}</span><span class="mut small">from ${esc(x.dep.city || x.dep.iata)}</span><span class="sp"></span>${statusPill(tmp, ii)}</div>${arc(ii.prog, ii.phase)}
+  <div class="small">${ii.phase === 'landed' ? 'Landed at' : 'Lands at'} ${esc(f.data.dep.iata)} ${esc(fmtTime(best(x.arr)))}. ${note}</div><div class="small mut">Checked ${new Date(f.inbound.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div></div>`;
+}
+
+/* ---------- on-time history ---------- */
+const medMin = m => { const r = /^(-)?(?:(\d+)\.)?(\d+):(\d\d)(?::(\d\d))?/.exec(String(m || '')); if (!r) return null; const v = (+(r[2] || 0)) * 1440 + (+r[3]) * 60 + (+r[4]); return r[1] ? -v : v; };
+async function delayHist(f) {
+  const d = f.data, j = await api(`/flights/${encodeURIComponent(d.number.replace(/\s+/g, ''))}/delays`);
+  const found = [];
+  const walk = (o, side) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(x => walk(x, side)); if ('medianDelay' in o) found.push({ side, o }); for (const k in o) if (o[k] && typeof o[k] === 'object') walk(o[k], /origin|depart/i.test(k) ? 'dep' : /destin|arriv/i.test(k) ? 'arr' : side); };
+  walk(j, '');
+  const match = (side, e) => { const c = found.filter(x => x.side === side); return (c.find(x => x.o.airportIcao === e.icao || x.o.airport?.icao === e.icao || x.o.airport?.iata === e.iata) || c[0])?.o; };
+  const sum = o => {
+    if (!o) return null;
+    let br = (o.numFlightsDelayedBrackets || []).map(b => ({ from: medMin(b.delayedFrom), to: medMin(b.delayedTo), pct: b.percentage, num: b.num }));
+    if (br.length && br.every(b => b.pct != null && b.pct <= 1)) br.forEach(b => b.pct *= 100);
+    if (br.length && br.some(b => b.pct == null)) { const tot = br.reduce((a, b) => a + (b.num || 0), 0) || 1; br.forEach(b => b.pct = (b.num || 0) / tot * 100); }
+    const onTime = br.length ? br.filter(b => b.to != null && b.to <= 15).reduce((a, b) => a + b.pct, 0) : null;
+    return { med: medMin(o.medianDelay), n: o.numConsideredFlights ?? o.numFlights ?? null, onTime, br };
+  };
+  f.hist = { at: Date.now(), dep: sum(match('dep', d.dep) || found[0]?.o), arr: sum(match('arr', d.arr)) }; save();
+}
+function histHTML(h) {
+  const one = (lbl, x) => x ? `<div class="fact"><i>${lbl}</i><b class="${x.med > 10 ? 'late' : ''}">${x.med == null ? '–' : x.med > 0 ? `+${x.med}m` : 'On time'}</b><div class="small mut">${x.onTime != null ? `${Math.round(x.onTime)}% within 15 min` : 'typical delay'}</div></div>` : '';
+  if (!h.dep && !h.arr) return '<p class="small mut" style="margin:0 4px">No history found for this flight number yet.</p>';
+  return `<div class="facts">${one('Departure', h.dep)}${one('Arrival', h.arr)}</div><p class="small mut" style="margin:6px 4px">Typical delay over recent flights${h.dep?.n ? ` (${h.dep.n} flights)` : ''}.</p>`;
+}
+
+/* ---------- airports & map ---------- */
+let APT = null, APTI = null, ICAOI = null, WORLD = null, mapMode = 'mine';
+async function loadAirports() {
+  if (APT) return APT;
+  const j = await (await fetch('airports.json')).json();
+  APT = j.map(a => ({ iata: a[0], icao: a[1], name: a[2], city: a[3], cc: a[4], lat: a[5], lon: a[6], big: a[7] }));
+  APTI = {}; ICAOI = {}; APT.forEach(a => { APTI[a.iata] = a; if (a.icao) ICAOI[a.icao] = a.iata; });
+  return APT;
+}
+let regionNames; try { regionNames = new Intl.DisplayNames([], { type: 'region' }); } catch (e) {}
+const country = c => { try { return regionNames?.of(c) || c; } catch (e) { return c; } };
+const loadScript = src => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+async function loadMap() {
+  if (!window.d3) await loadScript('d3.min.js');
+  if (!window.topojson) await loadScript('topojson-client.min.js');
+  if (!WORLD) { const w = await (await fetch('world.json')).json(); WORLD = topojson.feature(w, w.objects.countries); }
+  await loadAirports();
+}
+const dIdx = c => { const x = S.delays?.data?.[c]; return x ? Math.max(x.dep?.idx ?? 0, x.arr?.idx ?? 0) : null; };
+const dColor = v => v == null ? '#9c8fc4' : v < 1.5 ? 'var(--ok)' : v < 3 ? 'var(--warn)' : 'var(--bad)';
+const delaysFresh = () => S.delays && Date.now() - S.delays.at < 3 * 3600e3;
+async function loadDelays() {
+  const n = new Date(), t = `${n.getUTCFullYear()}-${pad(n.getUTCMonth() + 1)}-${pad(n.getUTCDate())}T${pad(n.getUTCHours())}:${pad(n.getUTCMinutes())}`;
+  const j = await api(`/airports/delays/${t}`); await loadAirports();
+  const di = x => x ? { idx: x.delayIndex ?? null, med: medMin(x.medianDelay), canc: x.numCancelled ?? 0, total: x.numTotal ?? x.numQualifiedTotal ?? 0 } : null;
+  const out = {};
+  (Array.isArray(j) ? j : j ? [j] : []).forEach(a => { const c = a.airportIata || a.airport?.iata || ICAOI[a.airportIcao || a.airport?.icao]; if (c) out[c] = { dep: di(a.departuresDelayInformation), arr: di(a.arrivalsDelayInformation) }; });
+  S.delays = { at: Date.now(), data: out }; save();
+}
+const ptOf = e => e.loc?.lat != null ? [e.loc.lon, e.loc.lat] : APTI?.[e.iata] ? [APTI[e.iata].lon, APTI[e.iata].lat] : null;
+function vMap() {
+  return `<div class="seg"><button data-mode="mine" class="${mapMode === 'mine' ? 'on' : ''}">My flights</button><button data-mode="airports" class="${mapMode === 'airports' ? 'on' : ''}">Airports worldwide</button></div>
+  <div id="map" class="map"><p class="mut small" style="padding:20px">Loading map…</p></div>
+  <p class="small mut" style="margin:8px 4px">Pinch or double-tap to zoom, drag to move. Tap an airport for details.</p>
+  <div id="below">${mapMode === 'airports' ? belowAirports() : ''}</div>`;
+}
+function belowAirports() {
+  const d = S.delays?.data || {}, worst = Object.entries(d).map(([c, x]) => [c, Math.max(x.dep?.idx ?? 0, x.arr?.idx ?? 0), x]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  return `<div class="card"><label for="apq" style="margin-top:0">Find an airport</label><input id="apq" type="search" autocomplete="off" placeholder="Code, city or name, like LIS"><div id="apres"></div></div>
+  <div class="card"><div class="row"><b>Delays right now</b><span class="sp"></span><button class="btn" id="dlyBtn">${S.delays ? 'Refresh' : 'Check'}</button></div>
+  <p class="small mut" style="margin:6px 0 0">${S.delays ? `Updated ${new Date(S.delays.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Dots turn <span style="color:var(--ok)">green</span> for on time, <span style="color:var(--warn)">yellow</span> for some delays, <span style="color:var(--bad)">red</span> for big delays.` : 'Colors every airport on the map by how delayed it is right now. Uses 1 lookup.'}</p>
+  ${worst.length ? `<h2 style="margin-left:0">Most delayed</h2>${worst.map(([c, v, x]) => `<button class="brow" data-ap="${esc(c)}"><b>${esc(c)}</b><span>${esc(APTI?.[c]?.city || '')}<span class="small mut">${x.dep?.med != null ? `Departures +${Math.max(0, x.dep.med)}m` : ''}${x.dep?.canc ? `, ${x.dep.canc} canceled` : ''}</span></span><span class="pill ${v >= 3 ? 'bad' : 'warn'}">${v >= 3 ? 'Major' : 'Moderate'}</span></button>`).join('')}` : S.delays ? '<p class="small mut">No major delays reported right now.</p>' : ''}</div>`;
+}
+function bindMapBelow() {
+  const q = $('apq');
+  if (q) q.oninput = async () => {
+    await loadAirports(); const v = q.value.trim().toLowerCase();
+    if (v.length < 2) { $('apres').innerHTML = ''; return; }
+    const hits = APT.filter(a => a.iata.toLowerCase() === v).concat(APT.filter(a => a.iata.toLowerCase() !== v && (a.city.toLowerCase().includes(v) || a.name.toLowerCase().includes(v)))).slice(0, 8);
+    $('apres').innerHTML = hits.map(a => `<button class="brow" data-ap="${esc(a.iata)}"><b>${esc(a.iata)}</b><span>${esc(a.city)}<span class="small mut">${esc(a.name)}</span></span><span class="small mut">${esc(country(a.cc))}</span></button>`).join('') || '<p class="small mut">No airport found.</p>';
+  };
+  const b = $('dlyBtn');
+  if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Checking…'; try { await loadDelays(); render(); toast('Delays updated'); } catch (e) { toast(errMsg(e)); b.disabled = false; b.textContent = 'Check'; } };
+}
+async function drawMap() {
+  try { await loadMap(); } catch (e) { const el = $('map'); if (el) el.innerHTML = '<p class="msg bad" style="margin:12px">The map could not load. Check your connection and try again.</p>'; return; }
+  const el = $('map'); if (!el || tab !== 'map') return;
+  const W = el.clientWidth || 360, H = Math.round(W * .56);
+  const proj = d3.geoNaturalEarth1().fitExtent([[2, 2], [W - 2, H - 2]], { type: 'Sphere' }), path = d3.geoPath(proj);
+  el.innerHTML = '';
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`), g = svg.append('g');
+  g.append('path').attr('class', 'sea').attr('d', path({ type: 'Sphere' }));
+  g.append('path').attr('class', 'land').attr('d', path(WORLD));
+  const pts = [], fitLines = [];
+  const dot = (iata, ll, r, fill, cls) => { const p = proj(ll); if (!p) return; pts.push({ iata, x: p[0], y: p[1], cls }); g.append('circle').attr('cx', p[0]).attr('cy', p[1]).attr('r', r).attr('data-r', r).attr('fill', fill).attr('class', cls || ''); };
+  if (mapMode === 'mine') {
+    const seen = {};
+    S.flights.slice().sort(byDep).forEach(f => {
+      const a = ptOf(f.data.dep), b = ptOf(f.data.arr); if (!a || !b) return;
+      const up = isActive(f);
+      g.append('path').attr('d', path({ type: 'LineString', coordinates: [a, b] })).attr('fill', 'none').attr('class', 'arcp').attr('stroke', up ? 'var(--sky)' : 'var(--coral)').attr('stroke-width', 2).attr('data-w', 2).attr('stroke-dasharray', up ? '3 4' : null).attr('stroke-linecap', 'round');
+      seen[f.data.dep.iata] = a; seen[f.data.arr.iata] = b; fitLines.push([a, b]);
+    });
+    const codes = Object.keys(seen);
+    codes.forEach(c => dot(c, seen[c], 3.5, 'var(--ink)'));
+    if (codes.length <= 40) codes.forEach(c => { const p = proj(seen[c]); g.append('text').attr('x', p[0]).attr('y', p[1]).attr('dy', -7).attr('text-anchor', 'middle').attr('font-size', 11).text(c); });
+    if (!codes.length) svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('font-size', 14).text('Your flights will be drawn here');
+  } else {
+    const lv = a => dIdx(a.iata) ?? -1;
+    APT.slice().sort((x, y) => lv(x) - lv(y) || x.big - y.big).forEach(a => { const v = dIdx(a.iata); dot(a.iata, [a.lon, a.lat], v >= 1.5 ? 4 : a.big ? 2.2 : 1.5, dColor(v), a.big || v >= 1.5 ? '' : 'med'); });
+  }
+  const zoom = d3.zoom().scaleExtent([1, 24]).translateExtent([[0, 0], [W, H]]).on('zoom', e => {
+    const k = e.transform.k; g.attr('transform', e.transform);
+    g.selectAll('circle').attr('r', function () { return this.dataset.r / Math.sqrt(k); });
+    g.selectAll('text').attr('font-size', 11 / k).attr('dy', -7 / k).style('stroke-width', 3 / k + 'px');
+    g.selectAll('.arcp').attr('stroke-width', 2 / k);
+    g.select('.land').attr('stroke-width', .4 / k);
+    svg.classed('zin', k > 3);
+  });
+  svg.call(zoom);
+  if (mapMode === 'mine' && fitLines.length) {
+    const [[x0, y0], [x1, y1]] = path.bounds({ type: 'MultiLineString', coordinates: fitLines });
+    const k = Math.max(1, Math.min(8, .8 / Math.max((x1 - x0) / W, (y1 - y0) / H, .01)));
+    svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k));
+  }
+  svg.on('click', e => {
+    const [mx, my] = d3.pointer(e, g.node()), k = d3.zoomTransform(svg.node()).k, big = k > 3;
+    let bestP = null, bd = (18 / k) ** 2;
+    pts.forEach(p => { if (p.cls === 'med' && !big) return; const dd = (p.x - mx) ** 2 + (p.y - my) ** 2; if (dd < bd) { bd = dd; bestP = p; } });
+    if (bestP) airportSheet(bestP.iata);
+  });
+}
+async function airportSheet(code) {
+  try { await loadAirports(); } catch (e) {}
+  const a = APTI?.[code] || { iata: code, name: '', city: '', cc: '' }, x = S.delays?.data?.[code];
+  const fact = (lbl, y) => y ? `<div class="fact"><i>${lbl}</i><b style="color:${dColor(y.idx)}">${y.med != null && y.med > 0 ? `+${y.med}m` : 'On time'}</b><div class="small mut">${y.canc ? `${y.canc} canceled` : 'typical delay now'}</div></div>` : '';
+  const mineHere = S.flights.filter(f => f.data.dep.iata === code || f.data.arr.iata === code).length;
+  openSheet(`<div class="ptop"><h3>${esc(code)} <span class="mut" style="font-size:15px;font-weight:500">${esc(a.city)}</span></h3><button class="x" data-close aria-label="Close">✕</button></div>
+  <p style="margin:6px 0">${esc(a.name)}<br><span class="mut small">${esc(country(a.cc))}${mineHere ? ` · in ${mineHere} of your flights` : ''}</span></p>
+  ${x ? `<div class="facts">${fact('Departures', x.dep)}${fact('Arrivals', x.arr)}</div>` : ''}
+  <div class="row" style="margin-top:12px"><button class="btn main" id="boardBtn">Departures and arrivals</button>${!delaysFresh() ? '<button class="btn" id="dlyBtn2">Check delays</button>' : ''}</div>
+  <p class="small mut">Each button uses 1 lookup from your free plan.</p>
+  <div id="board"></div>`);
+  const d2 = $('dlyBtn2'); if (d2) d2.onclick = async () => { d2.disabled = true; d2.textContent = 'Checking…'; try { await loadDelays(); airportSheet(code); if (tab === 'map') render(); } catch (e) { toast(errMsg(e)); d2.disabled = false; d2.textContent = 'Check delays'; } };
+  $('boardBtn').onclick = async () => {
+    const b = $('boardBtn'); b.disabled = true; b.textContent = 'Loading…';
+    try { const j = await api(`/flights/airports/iata/${encodeURIComponent(code)}?offsetMinutes=-60&durationMinutes=360&direction=Both&withLeg=false&withCancelled=true&withCodeshared=false&withCargo=false&withPrivate=false&withLocation=false`); $('board').innerHTML = boardHTML(j, code); }
+    catch (e) { $('board').innerHTML = `<div class="msg bad">${esc(errMsg(e))}</div>`; }
+    b.disabled = false; b.textContent = 'Refresh board';
+  };
+}
+function boardHTML(j, code) {
+  const row = (x, dir) => {
+    const m = x.movement || (dir === 'Departure' ? x.departure : x.arrival) || {}, other = m.airport || (dir === 'Departure' ? x.arrival?.airport : x.departure?.airport) || {};
+    const t = m.revisedTime || m.scheduledTime, late = m.revisedTime && m.scheduledTime && utcMs(m.revisedTime) - utcMs(m.scheduledTime) >= 15 * 60e3;
+    const st = x.status || '', cls = /Cancel/.test(st) ? 'bad' : late || st === 'Delayed' ? 'warn' : /Departed|EnRoute|Arrived|Approaching/.test(st) ? 'sky' : '';
+    const date = (m.scheduledTime?.local || '').slice(0, 10);
+    return `<button class="brow" data-add="${esc([x.number, date, dir, code].join('|'))}"><b class="${late ? 'late' : ''}">${esc(fmtTime(t))}</b><span>${esc(x.number)} ${dir === 'Departure' ? 'to' : 'from'} ${esc(other.iata || '')}<span class="small mut">${esc(other.municipalityName || other.name || '')}${m.gate ? ` · Gate ${esc(m.gate)}` : ''}${m.terminal ? ` · T${esc(m.terminal)}` : ''}</span></span><span class="pill ${cls}">${esc(LABEL[st] || st || '–')}</span></button>`;
+  };
+  const dep = (j?.departures || []).slice(0, 30), arr = (j?.arrivals || []).slice(0, 30);
+  if (!dep.length && !arr.length) return '<p class="small mut">No flights listed for the next few hours.</p>';
+  return `<p class="small mut">Tap a flight to add it to AllieFly.</p>${dep.length ? `<h2>Departures</h2>${dep.map(x => row(x, 'Departure')).join('')}` : ''}${arr.length ? `<h2>Arrivals</h2>${arr.map(x => row(x, 'Arrival')).join('')}` : ''}`;
+}
+async function addFromBoard(v) {
+  const [num, date, role, code] = v.split('|'); if (!num || !date) return;
+  toast(`Adding ${num}…`);
+  try {
+    const list = await lookup(num, date, role);
+    const d = list.find(x => (role === 'Departure' ? x.dep.iata : x.arr.iata) === code) || list[0];
+    if (!d) return toast('Could not find that flight');
+    addFlight(d, num, date);
+  } catch (e) { toast(errMsg(e)); }
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-open],[data-sample]');
+  const t = e.target.closest('[data-tab],[data-open],[data-sample],[data-year],[data-mode],[data-ap],[data-add]');
   if (!t) return;
+  if (t.dataset.mode) mapMode = t.dataset.mode;
   if (t.dataset.tab) { e.preventDefault(); tab = t.dataset.tab; render(); scrollTo(0, 0); }
+  else if (t.dataset.mode) render();
+  else if (t.dataset.year) { yearSel = t.dataset.year; render(); }
+  else if (t.dataset.ap) airportSheet(t.dataset.ap);
+  else if (t.dataset.add) addFromBoard(t.dataset.add);
   else if (t.dataset.open) detail(t.dataset.open);
   else if (t.hasAttribute('data-sample')) samples();
 });
 $('addBtn').onclick = addSheet;
 addEventListener('online', () => { $('net').hidden = true; tick(); }); addEventListener('offline', () => { $('net').hidden = false; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (!sheet.classList.contains('open')) render(); } });
-setInterval(() => { if (!document.hidden) { if (!sheet.classList.contains('open')) render(); tick(); } }, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (!sheet.classList.contains('open') && tab !== 'map') render(); } });
+setInterval(() => { if (!document.hidden) { if (!sheet.classList.contains('open') && tab !== 'map') render(); tick(); } }, 60e3);
 render(); tick();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
