@@ -451,11 +451,10 @@ document.addEventListener('click', e => {
   else if (t.hasAttribute('data-sample')) samples();
 });
 $('addBtn').onclick = addSheet;
-const netUI = () => { $('net').hidden = navigator.onLine; };
-addEventListener('online', () => { netUI(); tick(); }); addEventListener('offline', netUI);
+addEventListener('online', () => { $('net').hidden = true; tick(); }); addEventListener('offline', () => { $('net').hidden = false; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (!sheet.classList.contains('open')) render(); } });
 setInterval(() => { if (!document.hidden) { if (!sheet.classList.contains('open')) render(); tick(); } }, 60e3);
-netUI(); render(); tick();
+render(); tick();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
