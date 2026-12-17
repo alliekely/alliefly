@@ -17,13 +17,12 @@ A personal flight tracker that installs on your iPhone Home Screen. Free to use.
 - Yearly stats: flights, distance, hours, airports, countries, longest flight, top airports, airlines and routes
 - Works offline with your last saved info
 
-## Get your free flight data key (one time, about 3 minutes)
-1. Go to rapidapi.com, make a free account, and search for **AeroDataBox**.
-2. Open its Pricing tab and subscribe to the free **Basic** plan.
-3. Open the Endpoints tab and copy the **X-RapidAPI-Key** value.
-4. In AllieFly, tap Settings, paste the key, and tap Save key.
+## Get your free flight data key (one time, about 2 minutes)
+1. Go to aviationstack.com, open Pricing, and sign up for the **Free** plan.
+2. On your dashboard, copy **Your API Access Key**.
+3. In AllieFly, tap Settings, make sure the service says aviationstack, paste the key, and tap Save key.
 
-The free plan gives a few hundred lookups a month. AllieFly only refreshes flights that are coming up soon, and only while the app is open.
+The free plan gives 100 lookups a month. It only sees flights about a day ahead, so a flight you add weeks early is saved and fills in automatically when the day gets close. Where's my plane, on-time history and live delay colors on the map need an AeroDataBox key (also supported in Settings).
 
 ## Put it on your iPhone
 1. Open the AllieFly link in **Safari**.
