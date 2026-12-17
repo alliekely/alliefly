@@ -17,6 +17,11 @@ A personal flight tracker that installs on your iPhone Home Screen. Free to use.
 - Yearly stats: flights, distance, hours, airports, countries, longest flight, top airports, airlines and routes
 - Works offline with your last saved info
 
+## No key? It still works
+- Tap + and open "No key? Enter the flight yourself" to add a flight with its airports and times.
+- While it's in the air, AllieFly finds the plane on The OpenSky Network (free, no key) and shows its live position, altitude and speed.
+- Map > Live planes shows every plane in the sky right now.
+
 ## Get your free flight data key (one time, about 2 minutes)
 1. Go to aviationstack.com, open Pricing, and sign up for the **Free** plan.
 2. On your dashboard, copy **Your API Access Key**.

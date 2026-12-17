@@ -263,6 +263,7 @@ function card(f, hero, extra = '') {
     if (d.dep.terminal) facts.push(['Terminal', d.dep.terminal]);
     if (d.dep.gate) facts.push(['Gate', d.dep.gate]);
   }
+  if (i.phase === 'air' && d.pos?.alt) facts.push(['Altitude', `${Math.round(d.pos.alt).toLocaleString()} ft`]);
   if (i.phase === 'air' || i.phase === 'landed') {
     if (d.arr.terminal) facts.push(['Arr. terminal', d.arr.terminal]);
     if (d.arr.gate) facts.push(['Arr. gate', d.arr.gate]);
@@ -297,7 +298,7 @@ function render() {
 }
 function vFlights() {
   const up = S.flights.filter(isActive).sort(byDep);
-  if (!up.length) return `<div class="empty">${arc(.5, 'air', true)}<h2 style="color:var(--ink);font-size:22px">No upcoming flights</h2><p class="mut">Tap <b>+</b> to add a flight by its number, like <b>DL 405</b> or <b>BA117</b>.</p>${!S.settings.key ? `<p class="mut small">First time here? Set up your free flight data key in <a href="#" data-tab="settings" style="color:var(--sky)">Settings</a>, or try a sample flight.</p><button class="btn" data-sample>Show me a sample flight</button>` : ''}</div>`;
+  if (!up.length) return `<div class="empty">${arc(.5, 'air', true)}<h2 style="color:var(--ink);font-size:22px">No upcoming flights</h2><p class="mut">Tap <b>+</b> to add a flight by its number, like <b>DL 405</b> or <b>BA117</b>.</p>${!S.settings.key ? `<p class="mut small">No key needed: tap + and enter your flight yourself, or watch every plane in the sky on the <a href="#" data-tab="map" data-mode="live" style="color:var(--sky)">live map</a>. A free key in <a href="#" data-tab="settings" style="color:var(--sky)">Settings</a> fills in gates and delays for you.</p><button class="btn" data-sample>Show me a sample flight</button>` : ''}</div>`;
   const mine = up.filter(x => !x.who);
   const conn = f => {
     const k = mine.indexOf(f); if (k < 1) return '';
@@ -307,7 +308,7 @@ function vFlights() {
     if (gap <= 0) return `<div class="conn bad">Connection at ${esc(f.data.dep.iata)}: your earlier flight lands after this one leaves.</div>`;
     return `<div class="conn ${gap < 50 * 60e3 ? 'tight' : ''}">Connection at ${esc(f.data.dep.iata)}: ${dur(gap)}${gap < 50 * 60e3 ? ', tight' : ''}</div>`;
   };
-  return `<h2>${up.length === 1 ? 'Your next flight' : 'Next up'}</h2>${card(up[0], true, conn(up[0]))}${up.length > 1 ? `<h2>Later</h2>${up.slice(1).map(f => card(f, false, conn(f))).join('')}` : ''}<p class="small mut" style="text-align:center">${S.settings.key ? 'Times are local to each airport. Flights refresh while the app is open; tap a flight to refresh now.' : 'Add your free data key in Settings to track real flights.'}</p>`;
+  return `<h2>${up.length === 1 ? 'Your next flight' : 'Next up'}</h2>${card(up[0], true, conn(up[0]))}${up.length > 1 ? `<h2>Later</h2>${up.slice(1).map(f => card(f, false, conn(f))).join('')}` : ''}<p class="small mut" style="text-align:center">${S.settings.key ? 'Times are local to each airport. Flights refresh while the app is open; tap a flight to refresh now.' : 'Live positions come from OpenSky while you fly. A free key in Settings adds gates and delays.'}</p>`;
 }
 let yearSel = 'all';
 function vHistory() {
@@ -364,6 +365,7 @@ function vSettings() {
     <label for="units">Distances in</label>
     <select id="units"><option value="mi"${s.units === 'mi' ? ' selected' : ''}>Miles</option><option value="km"${s.units === 'km' ? ' selected' : ''}>Kilometers</option></select>
     <div class="check"><input type="checkbox" id="auto"${s.auto ? ' checked' : ''}><label for="auto" style="margin:0;color:var(--ink);font-size:15px">Refresh flights automatically while the app is open</label></div>
+    <div class="check"><input type="checkbox" id="skyOn"${s.sky !== false ? ' checked' : ''}><label for="skyOn" style="margin:0;color:var(--ink);font-size:15px">Show live plane positions from The OpenSky Network (free, no key)</label></div>
   </div>
   <h2>Backup</h2><div class="card">
     <p class="small mut" style="margin-top:0">Your flights are saved on this phone. Copy a backup now and then (paste it in Notes) so you can restore it on a new phone.</p>
@@ -379,6 +381,7 @@ function bindSettings() {
   $('prov').onchange = e => { S.settings.provider = e.target.value; save(); render(); };
   $('units').onchange = e => { S.settings.units = e.target.value; save(); };
   $('auto').onchange = e => { S.settings.auto = e.target.checked; save(); };
+  $('skyOn').onchange = e => { S.settings.sky = e.target.checked; save(); };
   $('copyBk').onclick = async () => { const txt = JSON.stringify({ alliefly: 1, flights: S.flights }); try { await navigator.clipboard.writeText(txt); toast('Backup copied'); } catch (e) { $('restArea').hidden = false; $('bk').value = txt; $('bk').select(); toast('Select all and copy'); } };
   $('restBk').onclick = () => { $('restArea').hidden = !$('restArea').hidden; };
   $('doRest').onclick = () => { try { const j = JSON.parse($('bk').value); if (!Array.isArray(j.flights)) throw 0; const have = new Set(S.flights.map(f => f.id)); let n = 0; j.flights.forEach(f => { if (f && f.id && f.data && !have.has(f.id)) { S.flights.push(f); n++; } }); save(); toast(`Restored ${n} flight${n === 1 ? '' : 's'}`); render(); } catch (e) { toast('That backup could not be read'); } };
@@ -396,8 +399,10 @@ function addSheet() {
   openSheet(`<div class="ptop"><h3>Add a flight</h3><button class="x" data-close aria-label="Close">✕</button></div>
   <form id="addF"><label for="fnum">Flight number</label><input id="fnum" required autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. DL 405">
   <label for="fdate">Departure date</label><input id="fdate" type="date" required value="${todayLocal()}">
-  <button class="btn main wide" id="findBtn" style="margin-top:16px">Find flight</button></form><div id="addOut"></div>
-  ${!S.settings.key ? `<div class="msg">To look up real flights, add your free key in Settings first. <button class="btn" data-sample style="margin-top:8px">Add a sample flight instead</button></div>` : ''}`);
+  <button class="btn main wide" id="findBtn" style="margin-top:16px">Find flight</button></form><div id="addOut"></div>${manualForm()}
+  ${!S.settings.key ? `<div class="msg">Without a key, enter your flight's details below and AllieFly will still track it live in the air. Adding a free key in Settings fills everything in for you. <button class="btn" data-sample style="margin-top:8px">Or add a sample flight</button></div>` : ''}`);
+  $('manF').onsubmit = e => { e.preventDefault(); addManual(); };
+  if (!S.settings.key) $('manD').open = true;
   $('addF').onsubmit = async e => {
     e.preventDefault();
     const num = $('fnum').value.trim().toUpperCase(), date = $('fdate').value, out = $('addOut'), btn = $('findBtn');
@@ -421,7 +426,7 @@ function addSheet() {
   };
   setTimeout(() => $('fnum')?.focus(), 250);
 }
-const errMsg = e => ({ nokey: 'Add your free flight data key in Settings first.', key: 'Your key was not accepted. Check it in Settings, and make sure you subscribed to the free Basic plan.', limit: "You've used this month's free lookups. Saved flights still show their last info, and lookups reset next month.", network: "Couldn't reach the flight data service. Check your connection and try again.", https: 'Your aviationstack plan does not allow secure connections. Sign up for their Free plan again or check your dashboard.', plan: "That isn't included in your data service's free plan." }[e.message] || `Something went wrong (${e.message}). Try again in a minute.`);
+const errMsg = e => ({ nokey: 'Add your free flight data key in Settings first.', key: 'Your key was not accepted. Check it in Settings, and make sure you subscribed to the free Basic plan.', limit: "You've used this month's free lookups. Saved flights still show their last info, and lookups reset next month.", network: "Couldn't reach the flight data service. Check your connection and try again.", https: 'Your aviationstack plan does not allow secure connections. Sign up for their Free plan again or check your dashboard.', plan: "That isn't included in your data service's free plan.", skylimit: "You've used today's free live plane views. They reset tomorrow. Zooming in uses fewer.", skynet: "Couldn't reach the live plane service. Try again in a minute." }[e.message] || `Something went wrong (${e.message}). Try again in a minute.`);
 
 function detail(id) {
   const f = S.flights.find(x => x.id === id); if (!f) return closeSheet();
@@ -456,8 +461,9 @@ function detail(id) {
   <div class="grid2"><div><label for="seat">Seat</label><input id="seat" autocomplete="off" value="${esc(f.seat)}" placeholder="e.g. 14A"></div><div><label for="conf">Confirmation code</label><input id="conf" autocomplete="off" autocapitalize="characters" value="${esc(f.conf)}" placeholder="e.g. QX7P2L"></div></div>
   <label for="who">Who's flying? Leave empty if it's you</label><input id="who" autocomplete="off" value="${esc(f.who)}" placeholder="e.g. Mom">
   <label for="notes">Notes</label><textarea id="notes" placeholder="Who's picking you up, hotel, anything">${esc(f.notes)}</textarea>
-  <div class="row" style="margin-top:14px"><button class="btn main" id="refBtn" ${f.sample ? 'disabled' : ''}>Refresh now</button><button class="btn" id="shareBtn">Share</button><a class="btn" href="${icsURL(f)}" download="flight-${esc(d.number.replace(/\s+/g, ''))}.ics">Add to Calendar</a><span class="sp"></span><button class="btn danger" id="delBtn">Delete</button></div>
-  <p class="small mut">${f.sample ? 'This is a sample flight with made-up times.' : `Last updated ${esc(upd)}. Times are local to each airport.`}</p>`);
+  <div class="row" style="margin-top:14px"><button class="btn main" id="refBtn" ${f.sample || (f.manual && !S.settings.key) ? 'disabled' : ''}>Refresh now</button><button class="btn" id="shareBtn">Share</button><a class="btn" href="${icsURL(f)}" download="flight-${esc(d.number.replace(/\s+/g, ''))}.ics">Add to Calendar</a><span class="sp"></span><button class="btn danger" id="delBtn">Delete</button></div>
+  ${d.pos?.live ? `<p class="small mut">Live position from The OpenSky Network, ${esc(new Date(d.pos.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}.</p>` : ''}
+  <p class="small mut">${f.sample ? 'This is a sample flight with made-up times.' : f.manual ? 'You entered this flight yourself, so times are as scheduled.' : `Last updated ${esc(upd)}. Times are local to each airport.`}</p>`);
   $('notes').oninput = e => { f.notes = e.target.value; save(); };
   ['seat', 'conf', 'who'].forEach(k => $(k).oninput = e => { f[k] = e.target.value.trim(); save(); });
   $('who').onchange = () => render();
@@ -497,6 +503,7 @@ async function tick() {
   if (busy || document.hidden) return;
   busy = true;
   for (const f of S.flights.filter(due)) { await refresh(f); }
+  await skyTrack();
   busy = false;
   if (!sheet.classList.contains('open') && tab !== 'map') render();
 }
@@ -620,13 +627,92 @@ function pendingCard(f) {
   <p class="small mut" style="margin:8px 0 0">Route, times and gate fill in automatically on the day before the flight.</p></button>`;
 }
 
+/* ---------- live positions (OpenSky Network, no key) ---------- */
+let AIRL = null;
+const loadAirlines = async () => AIRL || (AIRL = await (await fetch('airlines.json')).json());
+const csOf = d => { if (d.callSign) return d.callSign.replace(/\s+/g, '').toUpperCase(); const m = /^([A-Z0-9]{2})\s*0*(\d+[A-Z]?)$/.exec((d.number || '').toUpperCase()); return m && AIRL?.[m[1]] ? AIRL[m[1]] + m[2] : ''; };
+let skyMeta = { at: 0, n: 0 };
+async function sky(b) {
+  const q = b ? `?lamin=${b[0].toFixed(2)}&lomin=${b[1].toFixed(2)}&lamax=${b[2].toFixed(2)}&lomax=${b[3].toFixed(2)}` : '';
+  let r;
+  try { r = await fetch('https://opensky-network.org/api/states/all' + q); } catch (e) { throw new Error('skynet'); }
+  if (r.status === 429) throw new Error('skylimit');
+  if (!r.ok) throw new Error('skynet');
+  const j = await r.json();
+  return (j.states || []).map(s => ({ icao: s[0], cs: (s[1] || '').trim(), country: s[2], lon: s[5], lat: s[6], alt: s[7] ?? s[13], ground: s[8], v: s[9], trk: s[10] || 0, vr: s[11] })).filter(p => p.lat != null && p.lon != null);
+}
+const skyPos = p => ({ lat: p.lat, lon: p.lon, alt: p.alt != null ? p.alt * 3.28084 : null, kt: p.v != null ? p.v * 1.94384 : null, at: new Date().toISOString(), live: 'opensky' });
+// Look for my flights in the air, every 10 minutes, using a small box around where they should be
+async function skyTrack() {
+  if (S.settings.sky === false) return;
+  try { await loadAirlines(); await loadAirports(); } catch (e) { return; }
+  const now = Date.now();
+  for (const f of S.flights) {
+    if (f.sample || f.pending) continue;
+    const i = info(f); if (!i.da || !i.aa || now < i.da - 20 * 60e3 || now > i.aa + 30 * 60e3 || i.phase === 'cancel') continue;
+    if (now - (f.skyAt || 0) < 10 * 60e3) continue;
+    const cs = csOf(f.data), a = ptOf(f.data.dep), b = ptOf(f.data.arr); if (!cs || !a || !b) continue;
+    f.skyAt = now; save();
+    const t = Math.min(1, Math.max(0, (now - i.da) / (i.aa - i.da))), lat = a[1] + (b[1] - a[1]) * t, lon = a[0] + (b[0] - a[0]) * t;
+    const box = [Math.max(-90, lat - 6), Math.max(-180, lon - 8), Math.min(90, lat + 6), Math.min(180, lon + 8)];
+    try {
+      let hit = (await sky(box)).find(p => p.cs === cs);
+      if (!hit) hit = (await sky([Math.min(a[1], b[1]) - 3, Math.min(a[0], b[0]) - 3, Math.max(a[1], b[1]) + 3, Math.max(a[0], b[0]) + 3])).find(p => p.cs === cs);
+      if (hit) { f.data.pos = skyPos(hit); if (!hit.ground && /Unknown|Expected|Delayed|Boarding|GateClosed/.test(f.data.status)) f.data.status = 'EnRoute'; save(); if (tab === 'flights' && !sheet.classList.contains('open')) render(); }
+    } catch (e) { if (e.message === 'skylimit') return; }
+  }
+}
+let LIVE = [];
+const myCallsigns = () => { const m = {}; S.flights.forEach(f => { const c = csOf(f.data); if (c) m[c] = f; }); return m; };
+async function planeSheet(p) {
+  const mine = myCallsigns()[p.cs], ft = p.alt != null ? Math.round(p.alt * 3.28084) : null, spd = p.v != null ? (S.settings.units === 'km' ? `${Math.round(p.v * 3.6)} km/h` : `${Math.round(p.v * 2.23694)} mph`) : '–';
+  openSheet(`<div class="ptop"><h3>${esc(p.cs || p.icao.toUpperCase())}</h3><button class="x" data-close aria-label="Close">✕</button></div>
+  <p class="mut" style="margin:6px 0">${mine ? `This is your flight ${esc(mine.data.number)}.` : `Registered in ${esc(p.country)}`}</p>
+  <div class="facts"><div class="fact"><i>Altitude</i><b>${p.ground ? 'On ground' : ft != null ? ft.toLocaleString() + ' ft' : '–'}</b></div><div class="fact"><i>Speed</i><b>${esc(spd)}</b></div><div class="fact"><i>Heading</i><b>${Math.round(p.trk)}°</b></div><div class="fact"><i>Climb</i><b>${p.vr == null ? '–' : Math.abs(p.vr) < 1 ? 'Level' : p.vr > 0 ? 'Climbing' : 'Descending'}</b></div></div>
+  ${mine ? `<button class="btn main wide" data-open="${esc(mine.id)}" style="margin-top:14px">Open my flight</button>` : S.settings.key && p.cs ? `<button class="btn main wide" id="csBtn" style="margin-top:14px">Look up this flight (1 lookup)</button><div id="csOut"></div>` : `<p class="small mut">Position from The OpenSky Network. Add a flight data key in Settings to see where planes are going.</p>`}`);
+  const b = $('csBtn'); if (b) b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Looking up…';
+    try {
+      const d = new Date(Date.now() - 6 * 3600e3), day = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+      let list = isAv() ? (await loadAirports(), (await avApi(`flight_icao=${encodeURIComponent(p.cs)}`)).map(avNorm)) : flightList(await api(`/flights/callsign/${encodeURIComponent(p.cs)}/${day}?withAircraftImage=false&withLocation=false`));
+      list = list.filter(x => !/Arrived|Cancel/.test(x.status)); const x = list[0];
+      $('csOut').innerHTML = x ? `<div class="card" style="margin-top:12px"><div class="row"><span class="fn">${esc(x.number)}</span><span class="mut small">${esc(x.airline.name)}</span></div><p style="margin:6px 0">${esc(x.dep.city || x.dep.iata)} to ${esc(x.arr.city || x.arr.iata)}, lands ${esc(fmtTime(best(x.arr)))}</p><button class="btn main wide" id="csAdd">Add to my flights</button></div>` : '<p class="small mut">No flight found for that call sign.</p>';
+      if (x) $('csAdd').onclick = () => addFlight(x, x.number, (x.dep.sched?.local || '').slice(0, 10));
+    } catch (e) { $('csOut').innerHTML = `<div class="msg bad">${esc(errMsg(e))}</div>`; }
+    b.disabled = false; b.textContent = 'Look up this flight (1 lookup)';
+  };
+}
+/* ---------- add a flight without a key ---------- */
+function manualForm() {
+  return `<details id="manD" style="margin-top:16px"><summary class="mut" style="min-height:44px;display:flex;align-items:center">No key? Enter the flight yourself</summary>
+  <form id="manF"><div class="grid2"><div><label for="mFrom">From airport</label><input id="mFrom" required maxlength="3" autocapitalize="characters" autocomplete="off" placeholder="JFK"></div><div><label for="mTo">To airport</label><input id="mTo" required maxlength="3" autocapitalize="characters" autocomplete="off" placeholder="LHR"></div>
+  <div><label for="mDep">Departs (local)</label><input id="mDep" type="time" required></div><div><label for="mArr">Arrives (local)</label><input id="mArr" type="time" required></div>
+  <div><label for="mTerm">Terminal</label><input id="mTerm" autocomplete="off" placeholder="Optional"></div><div><label for="mGate">Gate</label><input id="mGate" autocomplete="off" placeholder="Optional"></div></div>
+  <button class="btn wide" style="margin-top:14px">Save flight</button></form><p class="small mut">Uses the flight number and date above. AllieFly shows the plane's live position from OpenSky while it's in the air.</p></details>`;
+}
+async function addManual() {
+  const num = $('fnum').value.trim().toUpperCase(), date = $('fdate').value, from = $('mFrom').value.trim().toUpperCase(), to = $('mTo').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{2,3}\s*\d{1,4}[A-Z]?$/.test(num)) { toast('Enter the flight number above, like DL 405'); $('fnum').focus(); return; }
+  await loadAirports(); await loadAirlines().catch(() => {});
+  const A = APTI[from], B = APTI[to];
+  if (!A || !B) { toast(`Unknown airport code ${!A ? from : to}`); return; }
+  const end = (a, t) => ({ iata: a.iata, icao: a.icao, name: a.name, city: a.city, loc: { lat: a.lat, lon: a.lon }, sched: t, revised: null, predicted: null, runway: null, terminal: '', gate: '', checkIn: '', belt: '' });
+  const ds = avTime(`${date}T${$('mDep').value}:00+00:00`, A.tz);
+  let as = null;
+  for (let k = 0; k < 3; k++) { const d2 = new Date(Date.parse(date + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10); as = avTime(`${d2}T${$('mArr').value}:00+00:00`, B.tz); if (utcMs(as) > utcMs(ds)) break; }
+  const m = /^([A-Z0-9]{2})/.exec(num), d = { number: num.replace(/^([A-Z0-9]{2})\s*/, '$1 '), callSign: '', status: 'Unknown', airline: { name: '', iata: m ? m[1] : '' }, aircraft: { model: '', reg: '' }, distKm: null, dep: end(A, ds), arr: end(B, as), pos: null, manual: true };
+  d.dep.terminal = $('mTerm').value.trim(); d.dep.gate = $('mGate').value.trim();
+  addFlight(d, num, date);
+  const f = S.flights[S.flights.length - 1]; if (f && f.data === d) { f.manual = true; save(); }
+}
+
 /* ---------- adding ---------- */
 function addFlight(d, num, date) {
   const id = `${d.number}|${d.dep.sched?.utc || date}|${d.dep.iata}`.replace(/\s+/g, '');
   if (S.flights.some(f => f.id === id)) { toast('Already in your flights'); closeSheet(); return; }
   const qd = (d.dep.sched?.local || '').slice(0, 10) || date;
   S.flights.push({ id, q: { num: num || d.number, date: qd }, data: d, added: Date.now(), updated: Date.now(), notes: '' });
-  save(); closeSheet(); tab = 'flights'; render(); scrollTo(0, 0); toast(`${d.number} added`);
+  save(); closeSheet(); tab = 'flights'; render(); scrollTo(0, 0); toast(`${d.number} added`); setTimeout(tick, 800);
 }
 
 /* ---------- trip extras ---------- */
@@ -692,7 +778,7 @@ let APT = null, APTI = null, ICAOI = null, WORLD = null, mapMode = 'mine';
 async function loadAirports() {
   if (APT) return APT;
   const j = await (await fetch('airports.json')).json();
-  APT = j.map(a => ({ iata: a[0], icao: a[1], name: a[2], city: a[3], cc: a[4], lat: a[5], lon: a[6], big: a[7] }));
+  APT = j.map(a => ({ iata: a[0], icao: a[1], name: a[2], city: a[3], cc: a[4], lat: a[5], lon: a[6], big: a[7], tz: a[8] || '' }));
   APTI = {}; ICAOI = {}; APT.forEach(a => { APTI[a.iata] = a; if (a.icao) ICAOI[a.icao] = a.iata; });
   return APT;
 }
@@ -718,10 +804,10 @@ async function loadDelays() {
 }
 const ptOf = e => e.loc?.lat != null ? [e.loc.lon, e.loc.lat] : APTI?.[e.iata] ? [APTI[e.iata].lon, APTI[e.iata].lat] : null;
 function vMap() {
-  return `<div class="seg"><button data-mode="mine" class="${mapMode === 'mine' ? 'on' : ''}">My flights</button><button data-mode="airports" class="${mapMode === 'airports' ? 'on' : ''}">Airports worldwide</button></div>
+  return `<div class="seg"><button data-mode="mine" class="${mapMode === 'mine' ? 'on' : ''}">My flights</button><button data-mode="airports" class="${mapMode === 'airports' ? 'on' : ''}">Airports</button><button data-mode="live" class="${mapMode === 'live' ? 'on' : ''}">Live planes</button></div>
   <div id="map" class="map"><p class="mut small" style="padding:20px">Loading map…</p></div>
-  <p class="small mut" style="margin:8px 4px">Pinch or double-tap to zoom, drag to move. Tap an airport for details.</p>
-  <div id="below">${mapMode === 'airports' ? belowAirports() : ''}</div>`;
+  <p class="small mut" style="margin:8px 4px">Pinch or double-tap to zoom, drag to move. Tap ${mapMode === 'live' ? 'a plane' : 'an airport'} for details.</p>
+  <div id="below">${mapMode === 'airports' ? belowAirports() : mapMode === 'live' ? `<div class="card"><div class="row"><span id="liveTxt" class="small">Loading planes…</span><span class="sp"></span><button class="btn" id="liveBtn">Refresh</button></div><p class="small mut" style="margin:8px 0 0">Live positions from The OpenSky Network, free with no key. Your tracked flights show in blue. The free limit is about 100 world views a day, and zooming in uses less.</p></div>` : ''}</div>`;
 }
 function belowAirports() {
   const d = S.delays?.data || {}, worst = Object.entries(d).map(([c, x]) => [c, Math.max(x.dep?.idx ?? 0, x.arr?.idx ?? 0), x]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -764,6 +850,8 @@ async function drawMap() {
     codes.forEach(c => dot(c, seen[c], 3.5, 'var(--ink)'));
     if (codes.length <= 40) codes.forEach(c => { const p = proj(seen[c]); g.append('text').attr('x', p[0]).attr('y', p[1]).attr('dy', -7).attr('text-anchor', 'middle').attr('font-size', 11).text(c); });
     if (!codes.length) svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('font-size', 14).text('Your flights will be drawn here');
+  } else if (mapMode === 'live') {
+    // filled in by the live loader below
   } else {
     const lv = a => dIdx(a.iata) ?? -1;
     APT.slice().sort((x, y) => lv(x) - lv(y) || x.big - y.big).forEach(a => { const v = dIdx(a.iata); dot(a.iata, [a.lon, a.lat], v >= 1.5 ? 4 : a.big ? 2.2 : 1.5, dColor(v), a.big || v >= 1.5 ? '' : 'med'); });
@@ -775,8 +863,42 @@ async function drawMap() {
     g.selectAll('.arcp').attr('stroke-width', 2 / k);
     g.select('.land').attr('stroke-width', .4 / k);
     svg.classed('zin', k > 3);
-  });
+  }).on('end', e => { if (mapMode === 'live') { scalePlanes(e.transform.k); clearTimeout(liveT); liveT = setTimeout(() => { if (Date.now() - skyMeta.at > 30e3) liveLoad(); }, 1500); } });
   svg.call(zoom);
+  let liveT;
+  const PLANE = 'M0-5L1.2-1.5L5 1V2L1.2 1L1 4L2.5 5.2V6L0 5.3L-2.5 6V5.2L-1 4L-1.2 1L-5 2V1L-1.2-1.5Z';
+  const pl = g.append('g');
+  const scalePlanes = k => pl.selectAll('path').attr('transform', function () { const d = this.dataset; return `translate(${d.x},${d.y}) rotate(${d.t}) scale(${d.s * .9 / k})`; });
+  const drawPlanes = () => {
+    pl.selectAll('*').remove(); for (let k = pts.length - 1; k >= 0; k--) if (pts[k].plane) pts.splice(k, 1);
+    const mine = myCallsigns(), k = d3.zoomTransform(svg.node()).k;
+    LIVE.forEach(p => { const xy = proj([p.lon, p.lat]); if (!xy) return; const m = !!mine[p.cs]; pts.push({ plane: p, x: xy[0], y: xy[1] });
+      pl.append('path').attr('d', PLANE).attr('fill', m ? 'var(--sky)' : p.ground ? '#8a7cb8' : 'var(--coral)').attr('data-x', xy[0]).attr('data-y', xy[1]).attr('data-t', p.trk).attr('data-s', m ? 2.2 : 1); });
+    scalePlanes(k);
+  };
+  const viewBox = () => {
+    const t = d3.zoomTransform(svg.node()); if (t.k < 1.6) return null;
+    const ll = []; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const q = proj.invert(t.invert([W * i / 6, H * j / 6])); if (q && isFinite(q[0]) && isFinite(q[1])) ll.push(q); }
+    if (!ll.length) return null;
+    return [Math.max(-90, d3.min(ll, q => q[1]) - 1), Math.max(-180, d3.min(ll, q => q[0]) - 1), Math.min(90, d3.max(ll, q => q[1]) + 1), Math.min(180, d3.max(ll, q => q[0]) + 1)];
+  };
+  const liveLoad = async () => {
+    if (mapMode !== 'live' || tab !== 'map') return;
+    const txt = $('liveTxt'); if (txt) txt.textContent = 'Loading planes…';
+    try {
+      await loadAirlines().catch(() => {});
+      let all = await sky(viewBox()); skyMeta = { at: Date.now(), n: all.length };
+      const mine = myCallsigns(); if (all.length > 2500) all = all.filter(p => mine[p.cs]).concat(all.filter(p => !mine[p.cs]).filter((p, i, a) => i % Math.ceil(a.length / 2400) === 0));
+      LIVE = all; drawPlanes();
+      if ($('liveTxt')) $('liveTxt').innerHTML = `<b>${skyMeta.n.toLocaleString()}</b> planes in view · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    } catch (e) { if ($('liveTxt')) $('liveTxt').textContent = errMsg(e); }
+  };
+  if (mapMode === 'live') {
+    const lb = $('liveBtn'); if (lb) lb.onclick = () => liveLoad();
+    const air = S.flights.find(f => f.data.pos?.live && Date.now() - Date.parse(f.data.pos.at) < 30 * 60e3);
+    if (air) { const xy = proj([air.data.pos.lon, air.data.pos.lat]); if (xy) svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2 - 4 * xy[0], H / 2 - 4 * xy[1]).scale(4)); }
+    if (LIVE.length && Date.now() - skyMeta.at < 2 * 60e3) { drawPlanes(); if ($('liveTxt')) $('liveTxt').innerHTML = `<b>${skyMeta.n.toLocaleString()}</b> planes in view`; } else liveLoad();
+  }
   if (mapMode === 'mine' && fitLines.length) {
     const [[x0, y0], [x1, y1]] = path.bounds({ type: 'MultiLineString', coordinates: fitLines });
     const k = Math.max(1, Math.min(8, .8 / Math.max((x1 - x0) / W, (y1 - y0) / H, .01)));
@@ -786,7 +908,7 @@ async function drawMap() {
     const [mx, my] = d3.pointer(e, g.node()), k = d3.zoomTransform(svg.node()).k, big = k > 3;
     let bestP = null, bd = (18 / k) ** 2;
     pts.forEach(p => { if (p.cls === 'med' && !big) return; const dd = (p.x - mx) ** 2 + (p.y - my) ** 2; if (dd < bd) { bd = dd; bestP = p; } });
-    if (bestP) airportSheet(bestP.iata);
+    if (bestP) bestP.plane ? planeSheet(bestP.plane) : airportSheet(bestP.iata);
   });
 }
 async function airportSheet(code) {

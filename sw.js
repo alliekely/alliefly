@@ -1,5 +1,5 @@
-const CACHE = 'alliefly-v4';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './airports.json', './world.json', './d3.min.js', './topojson-client.min.js'];
+const CACHE = 'alliefly-v5';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './airports.json', './world.json', './d3.min.js', './topojson-client.min.js', './airlines.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
